@@ -86,7 +86,28 @@ def search_materials(query: str) -> str:
     """講義資料をベクトル検索し、根拠ページの本文と引用情報を返す。"""
     from app.retrieval import search
 
-    return json.dumps({"results": search(query)}, ensure_ascii=False)
+    try:
+        return json.dumps({"results": search(query)}, ensure_ascii=False)
+    except (OSError, ValueError, RuntimeError) as exc:
+        return json.dumps({"error": str(exc)}, ensure_ascii=False)
+
+
+def make_quiz(lecture: int) -> str:
+    """指定した回の用語集から確認問題を1つ作る。
+
+    「第N回の確認問題を出して」と依頼されたときに使う。
+    """
+    terms = [term for term in load_glossary() if term["lecture"] == lecture]
+    if not terms:
+        return f"第{lecture}回の用語集には確認問題を作れる用語が見つかりませんでした。"
+    term = random.choice(terms)
+    return json.dumps(
+        {
+            "question": f"「{term['term']}」の意味は？",
+            "answer": term["definition"],
+        },
+        ensure_ascii=False,
+    )
 
 
 def browse_tree(node_id: str | None = None) -> str:
